@@ -11,8 +11,12 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ketanpal.in"),
   title: "Ketan Pal | Software Engineer",
   description: "Junior Software Engineer specializing in backend development with Java, Spring Boot, and microservices architecture.",
+  alternates: {
+    canonical: "/",
+  },
 };
 
 export default function RootLayout({
