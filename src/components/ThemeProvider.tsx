@@ -1,8 +1,18 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useSyncExternalStore,
+} from "react";
 
 type Theme = "dark" | "light";
+
+const DEFAULT_THEME: Theme = "light";
+const THEME_STORAGE_KEY = "portfolio-theme";
+const THEME_EVENT = "portfolio-theme-change";
 
 interface ThemeContextType {
     theme: Theme;
@@ -10,49 +20,63 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-    theme: "dark",
-    toggleTheme: () => { },
+    theme: DEFAULT_THEME,
+    toggleTheme: () => {},
 });
 
 export function useTheme() {
     return useContext(ThemeContext);
 }
 
+function subscribe(callback: () => void) {
+    window.addEventListener("storage", callback);
+    window.addEventListener(THEME_EVENT, callback);
+    return () => {
+        window.removeEventListener("storage", callback);
+        window.removeEventListener(THEME_EVENT, callback);
+    };
+}
+
+function getSnapshot(): Theme {
+    try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === "light" || saved === "dark") {
+            return saved;
+        }
+    } catch {
+        // Ignore storage errors and fall back to DOM attribute/default
+    }
+    const current = document.documentElement.getAttribute("data-theme");
+    return current === "dark" ? "dark" : DEFAULT_THEME;
+}
+
+function getServerSnapshot(): Theme {
+    return DEFAULT_THEME;
+}
+
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const [theme, setTheme] = useState<Theme>("dark");
-    const [mounted, setMounted] = useState(false);
+    const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
     useEffect(() => {
-        const saved = localStorage.getItem("portfolio-theme") as Theme | null;
-        if (saved === "light" || saved === "dark") {
-            setTheme(saved);
-            document.documentElement.setAttribute("data-theme", saved);
-        } else {
-            document.documentElement.setAttribute("data-theme", "light");
-        }
+        document.documentElement.setAttribute("data-theme", theme);
 
         // Remove any scroll lock that was injected
         document.body.classList.remove("antigravity-scroll-lock");
         document.documentElement.classList.remove("antigravity-scroll-lock");
         document.body.style.removeProperty("overflow");
         document.documentElement.style.removeProperty("overflow");
-
-        setMounted(true);
-    }, []);
+    }, [theme]);
 
     const toggleTheme = useCallback(() => {
-        setTheme((prev) => {
-            const next = prev === "dark" ? "light" : "dark";
-            document.documentElement.setAttribute("data-theme", next);
-            localStorage.setItem("portfolio-theme", next);
-            return next;
-        });
+        const next: Theme = getSnapshot() === "dark" ? "light" : "dark";
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch {
+            // Ignore storage errors
+        }
+        document.documentElement.setAttribute("data-theme", next);
+        window.dispatchEvent(new Event(THEME_EVENT));
     }, []);
-
-    // Prevent flash of wrong theme
-    if (!mounted) {
-        return <>{children}</>;
-    }
 
     return (
         <ThemeContext.Provider value={{ theme, toggleTheme }}>
