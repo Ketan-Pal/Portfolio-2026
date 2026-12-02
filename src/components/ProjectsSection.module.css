@@ -59,14 +59,19 @@
 
 .tabIndicator {
   position: absolute;
-  top: 0.35rem;
+  top: 0;
   left: 0;
+  width: 100px;
   height: calc(100% - 0.7rem);
   border-radius: 999px;
   background: var(--tab-active-bg);
   box-shadow: var(--accent-glow);
-  transition: left var(--transition-smooth), width var(--transition-smooth),
-              background 0.4s ease, box-shadow 0.4s ease;
+  transform-origin: left center;
+  will-change: transform;
+  transition: transform var(--transition-smooth),
+              opacity var(--transition-fast),
+              background 0.4s ease,
+              box-shadow 0.4s ease;
   z-index: 0;
   pointer-events: none;
 }

@@ -41,6 +41,7 @@ export default function LandingSection() {
                         height={600}
                         className={styles.heroImage}
                         priority
+                        fetchPriority="high"
                     />
                 </div>
             </div>

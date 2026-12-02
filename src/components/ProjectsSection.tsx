@@ -104,30 +104,40 @@ const projectsData = [
 
 export default function ProjectsSection() {
     const [activeCategory, setActiveCategory] = useState("Development");
-    const tabContainerRef = useRef<HTMLDivElement>(null);
     const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-    const [indicatorStyle, setIndicatorStyle] = useState<{ left: string; width: string }>({
-        left: "0px",
-        width: "0px",
+    const [canAnimate, setCanAnimate] = useState(false);
+    const [indicatorStyle, setIndicatorStyle] = useState<{
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    }>({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
     });
 
     const updateIndicator = useCallback(() => {
         const activeTab = tabRefs.current.get(activeCategory);
-        const container = tabContainerRef.current;
-        if (activeTab && container) {
-            const containerRect = container.getBoundingClientRect();
-            const tabRect = activeTab.getBoundingClientRect();
+        if (activeTab) {
             setIndicatorStyle({
-                left: `${tabRect.left - containerRect.left}px`,
-                width: `${tabRect.width}px`,
+                x: activeTab.offsetLeft,
+                y: activeTab.offsetTop,
+                width: activeTab.offsetWidth,
+                height: activeTab.offsetHeight,
             });
         }
     }, [activeCategory]);
 
     useEffect(() => {
         updateIndicator();
+        const frame = requestAnimationFrame(() => setCanAnimate(true));
         window.addEventListener("resize", updateIndicator);
-        return () => window.removeEventListener("resize", updateIndicator);
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener("resize", updateIndicator);
+        };
     }, [updateIndicator]);
 
     const filteredProjects = projectsData.filter(
@@ -140,12 +150,14 @@ export default function ProjectsSection() {
                 {/* Sliding Pill Tab Filter */}
                 <div className={styles.expertiseWrapper}>
                     <h2 className={styles.expertiseTitle}>My Expertise</h2>
-                    <div className={styles.tabContainer} ref={tabContainerRef}>
+                    <div className={styles.tabContainer}>
                         <div
                             className={styles.tabIndicator}
                             style={{
-                                left: indicatorStyle.left,
-                                width: indicatorStyle.width,
+                                height: indicatorStyle.height > 0 ? `${indicatorStyle.height}px` : undefined,
+                                opacity: indicatorStyle.width > 0 ? 1 : 0,
+                                transform: `translate3d(${indicatorStyle.x}px, ${indicatorStyle.y}px, 0) scaleX(${indicatorStyle.width / 100})`,
+                                transition: canAnimate ? undefined : "none",
                             }}
                         />
                         {categories.map((category) => (
